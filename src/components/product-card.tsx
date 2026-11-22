@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Check, ShoppingBag } from "lucide-react";
 
 export type StoreProduct = {
@@ -20,30 +21,38 @@ type ProductCardProps = {
 };
 
 export function ProductCard({ product, isAdded, onAdd }: ProductCardProps) {
+  const productHref = `/shop/${product.id}`;
+
   return (
     <article className="product-card">
-      <div
-        className={`product-card-art${product.photoBackground ? " product-card-art--photographic" : ""}`}
-        style={{ minHeight: 150, position: "relative" }}
+      <Link
+        aria-label={`View details for ${product.name}`}
+        className="product-card-art-link"
+        href={productHref}
       >
-        <span className="product-category-tag">{product.category}</span>
-        <span className="product-size-chip">{product.size}</span>
         <div
-          className={`product-image-wrap${product.photoBackground ? " product-image-wrap--photo" : ""}`}
-          style={{ inset: 0, position: "absolute" }}
+          className={`product-card-art${product.photoBackground ? " product-card-art--photographic" : ""}`}
         >
-          <Image
-            alt={product.imageAlt}
-            className="product-card-image"
-            fill
-            sizes="(max-width: 680px) 42vw, (max-width: 1100px) 46vw, 24vw"
-            src={product.image}
-          />
+          <span className="product-category-tag">{product.category}</span>
+          <span className="product-size-chip">{product.size}</span>
+          <div className="product-image-wrap">
+            <Image
+              alt={product.imageAlt}
+              className="product-card-image"
+              fill
+              sizes="(max-width: 680px) 42vw, (max-width: 1100px) 46vw, 24vw"
+              src={product.image}
+            />
+          </div>
         </div>
-      </div>
+      </Link>
       <div className="product-card-content">
         <p className="product-card-brand">DRCLEANX HOME CARE</p>
-        <h3 className="product-card-title">{product.name}</h3>
+        <h3 className="product-card-title">
+          <Link className="product-card-title-link" href={productHref}>
+            {product.name}
+          </Link>
+        </h3>
         <p className="product-card-description">{product.description}</p>
         <div className="product-card-price-row">
           <span className="product-card-price">{product.price}</span>

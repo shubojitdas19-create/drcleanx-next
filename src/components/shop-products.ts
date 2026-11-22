@@ -1,3 +1,5 @@
+import type { Product } from "@/lib/api/fallback-data";
+
 export type ShopVariant = {
   id: string;
   label: string;
@@ -8,6 +10,7 @@ export type ShopProduct = {
   id: string;
   name: string;
   category: string;
+  categorySlug?: string;
   size: string;
   price: number;
   description: string;
@@ -18,55 +21,139 @@ export type ShopProduct = {
   safetyNote?: string;
 };
 
+export function toShopProduct(p: Product): ShopProduct {
+  const specs = Array.isArray(p.specifications) ? p.specifications : [];
+  const sizeSpec = specs.find((s) => s.label === "Size")?.value;
+  const badgeSpec = specs.find((s) => s.label === "Badge")?.value;
+  const safetySpec = specs.find((s) => s.label === "Safety Note")?.value;
+
+  const variants: ShopVariant[] = (p.variants || []).map((v) => ({
+    id: v.id || v.sku || v.title,
+    label: v.title,
+    price: Number(v.priceOverride ?? p.basePrice),
+  }));
+
+  const primaryImage = p.media?.[0]?.url || "/products/glass-cleaner-single.jpg";
+  const size = sizeSpec || variants[0]?.label || "Pack of 1";
+
+  return {
+    id: p.slug || p.id,
+    name: p.name,
+    category: p.category?.name || "General Care",
+    categorySlug: p.category?.slug,
+    size,
+    price: p.basePrice,
+    description: p.description || "",
+    image: primaryImage,
+    imageAlt: `${p.name} - DrCleanX`,
+    badge: badgeSpec || (variants.length > 1 ? "Size options" : undefined),
+    variants: variants.length > 0 ? variants : undefined,
+    safetyNote: safetySpec || undefined,
+  };
+}
+
 export const shopProducts: ShopProduct[] = [
   {
     id: "glass-cleaner",
     name: "Glass Cleaner",
-    category: "Glass & surfaces",
+    category: "Floor, Surface & Home Cleaners",
+    categorySlug: "floor-surface-home",
     size: "500 ml · Pack of 1",
     price: 99,
     description: "A spray cleaner for glass, windows and mirrors.",
-    image: "/products/glass-cleaner-single.jpg",
+    image: "/drcleanx-glass-cleaner.png",
     imageAlt: "DrCleanX Glass Cleaner spray bottle, 500 ml",
     badge: "500 ml",
   },
   {
     id: "toilet-cleaner",
     name: "Toilet Cleaner",
-    category: "Bathroom care",
+    category: "Floor, Surface & Home Cleaners",
+    categorySlug: "floor-surface-home",
     size: "500 ml · Pack of 1",
     price: 109,
     description: "A toilet bowl cleaner for everyday bathroom routines.",
-    image: "/products/toilet-cleaner.webp",
+    image: "/drcleanx-toilet-cleaner.png",
     imageAlt: "DrCleanX Toilet Cleaner bottle, 500 ml",
     badge: "500 ml",
   },
   {
     id: "dishwash-gel",
     name: "Citrus Dishwash Gel",
-    category: "Kitchen care",
+    category: "Dish & Kitchen",
+    categorySlug: "dish-kitchen",
     size: "250 ml · Pack of 1",
     price: 79,
     description: "Citrus-scented dishwash gel for everyday dishes.",
-    image: "/products/dishwash-gel.jpg",
+    image: "/drcleanx-dishwash-gel.png",
     imageAlt: "DrCleanX Citrus Dishwash Gel bottle, 250 ml",
     badge: "250 ml",
   },
   {
     id: "floor-cleaner",
     name: "Triple Action Floor Cleaner",
-    category: "Floor care",
+    category: "Floor, Surface & Home Cleaners",
+    categorySlug: "floor-surface-home",
     size: "500 ml · Pack of 1",
     price: 89,
     description: "For floors and washable surfaces around the home.",
-    image: "/products/floor-cleaner.jpg",
+    image: "/drcleanx-floor-cleaner.png",
     imageAlt: "DrCleanX Triple Action Floor Cleaner bottle",
+    badge: "500 ml",
+  },
+  {
+    id: "multi-surface-cleaner",
+    name: "Multi-Surface Cleaner",
+    category: "Floor, Surface & Home Cleaners",
+    categorySlug: "floor-surface-home",
+    size: "500 ml · Pack of 1",
+    price: 129,
+    description: "Everyday wipe-downs for counters, tables and sealed surfaces.",
+    image: "/drcleanx-multi-surface-cleaner.png",
+    imageAlt: "DrCleanX Multi-Surface Cleaner bottle",
+    badge: "500 ml",
+  },
+  {
+    id: "kitchen-degreaser",
+    name: "Kitchen Degreaser",
+    category: "Dish & Kitchen",
+    categorySlug: "dish-kitchen",
+    size: "500 ml · Pack of 1",
+    price: 139,
+    description: "Fast-acting citrus spray to dissolve stubborn kitchen grease and grime.",
+    image: "/drcleanx-kitchen-degreaser.png",
+    imageAlt: "DrCleanX Kitchen Degreaser spray bottle, 500 ml",
+    badge: "500 ml",
+  },
+  {
+    id: "bathroom-descaler",
+    name: "Bathroom Descaler",
+    category: "Floor, Surface & Home Cleaners",
+    categorySlug: "floor-surface-home",
+    size: "500 ml · Pack of 1",
+    price: 149,
+    description: "Routine scale and water-stain removal for tiles, taps and fittings.",
+    image: "/drcleanx-bathroom-descaler.png",
+    imageAlt: "DrCleanX Bathroom Descaler bottle, 500 ml",
+    badge: "500 ml",
+  },
+  {
+    id: "fabric-freshener",
+    name: "Fabric Freshener",
+    category: "Laundry & Fabric Care",
+    categorySlug: "laundry-fabric-care",
+    size: "500 ml · Pack of 1",
+    price: 159,
+    description: "A delicate finishing mist for curtains, cushions and fresh upholstery.",
+    image: "/drcleanx-fabric-freshener.png",
+    imageAlt: "DrCleanX Fabric Freshener mist bottle, 500 ml",
     badge: "500 ml",
   },
   {
     id: "naphthalene-balls",
     name: "Naphthalene Balls",
-    category: "Wardrobe & freshness",
+    category: "Cleaning Accessories",
+    categorySlug: "cleaning-accessories",
     size: "200 g · Pack of 1",
     price: 120,
     description: "A wardrobe and storage essential. Follow the pack directions and precautions.",
@@ -84,7 +171,8 @@ export const shopProducts: ShopProduct[] = [
   {
     id: "scented-balls",
     name: "Scented Freshener Balls",
-    category: "Wardrobe & freshness",
+    category: "Cleaning Accessories",
+    categorySlug: "cleaning-accessories",
     size: "Lidded jar · Pack of 1",
     price: 99,
     description: "A fragranced ball jar for wardrobe and home freshness.",
@@ -96,7 +184,8 @@ export const shopProducts: ShopProduct[] = [
   {
     id: "toilet-cubes",
     name: "Toilet Cubes",
-    category: "Bathroom care",
+    category: "Floor, Surface & Home Cleaners",
+    categorySlug: "floor-surface-home",
     size: "300 g · Pack of 1",
     price: 99,
     description: "Freshening cubes for toilet and urinal care.",
@@ -107,7 +196,8 @@ export const shopProducts: ShopProduct[] = [
   {
     id: "toilet-brush-set",
     name: "Toilet Brush Set",
-    category: "Cleaning tools",
+    category: "Cleaning Accessories",
+    categorySlug: "cleaning-accessories",
     size: "Pack of 2 brushes",
     price: 129,
     description: "Two long-handle brushes for bathroom cleaning tasks.",
@@ -118,7 +208,8 @@ export const shopProducts: ShopProduct[] = [
   {
     id: "bleaching-powder",
     name: "Bleaching Powder",
-    category: "Household utility",
+    category: "Cleaning Accessories",
+    categorySlug: "cleaning-accessories",
     size: "1 kg · Pack of 1",
     price: 99,
     description: "A 1 kg pack of bleaching powder. Use only as directed on the label.",
@@ -130,7 +221,8 @@ export const shopProducts: ShopProduct[] = [
   {
     id: "caustic-soda",
     name: "Caustic Soda Flakes",
-    category: "Household utility",
+    category: "Cleaning Accessories",
+    categorySlug: "cleaning-accessories",
     size: "1 kg · Pack of 1",
     price: 149,
     description: "Sodium hydroxide flakes in a 1 kg pack. Follow the product label.",
@@ -142,7 +234,8 @@ export const shopProducts: ShopProduct[] = [
   {
     id: "glass-toilet-duo",
     name: "Glass + Toilet Cleaner Duo",
-    category: "Bundles",
+    category: "Floor, Surface & Home Cleaners",
+    categorySlug: "floor-surface-home",
     size: "2 × 500 ml",
     price: 189,
     description: "One glass cleaner and one toilet cleaner for two everyday cleaning jobs.",
@@ -153,7 +246,8 @@ export const shopProducts: ShopProduct[] = [
   {
     id: "home-care-trio",
     name: "Everyday Cleaning Trio",
-    category: "Bundles",
+    category: "Floor, Surface & Home Cleaners",
+    categorySlug: "floor-surface-home",
     size: "2 × 500 ml + 1 × 250 ml",
     price: 249,
     description: "A three-product set for glass, bathroom and kitchen care.",

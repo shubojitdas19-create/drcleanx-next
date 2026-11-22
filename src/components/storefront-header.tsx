@@ -2,28 +2,43 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ArrowUpRight, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
+import { SearchModal } from "@/components/search-modal";
 import "@/app/storefront-refinements.css";
 
 const offerMessages = [
   { text: "Get 10% off on your first order", code: "FIRST10" },
   { text: "Free delivery on orders above ₹499" },
-  { text: "Shop everyday essentials from Tarakeswar, Hooghly" },
+  { text: "Everyday home-care essentials from Tarakeswar, Hooghly" },
   { text: "Clean today. Fresh tomorrow." },
 ];
 
 const links = [
   { label: "Shop all", href: "/shop" },
   { label: "Our story", href: "/about" },
-  { label: "Contact", href: "https://wa.me/919832108395" },
+  { label: "Contact us", href: "/contact" },
+  { label: "FAQs", href: "/faq" },
 ];
 
 export function StorefrontHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const { itemCount } = useCart();
+
+  // Listen for Ctrl+K / Cmd+K to open search anywhere
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   return (
     <>
@@ -52,18 +67,43 @@ export function StorefrontHeader() {
         >
           {menuOpen ? <X size={21} /> : <Menu size={21} />}
         </button>
-        <Link aria-label="DrCleanX home" className="brand-mark" href="/">
-          <Image alt="" className="brand-logo" height={120} src="/drcleanx-logo.png" width={180} />
+        <Link aria-label="Dr Cleanx home" className="brand-mark" href="/">
+          <Image
+            alt="Dr Cleanx"
+            className="brand-logo"
+            height={52}
+            priority
+            src="/drcleanx-logo.png"
+            width={160}
+          />
         </Link>
         <nav aria-label="Main navigation" className={`main-nav${menuOpen ? " is-open" : ""}`} id="store-navigation">
           {links.map((link) => (
-            <a href={link.href} key={link.label} onClick={() => setMenuOpen(false)}>{link.label}</a>
+            <Link href={link.href} key={link.label} onClick={() => setMenuOpen(false)}>
+              {link.label}
+            </Link>
           ))}
-          <a className="mobile-nav-contact" href="https://wa.me/919832108395">Chat with our team <ArrowUpRight size={15} aria-hidden="true" /></a>
+          <a
+            className="mobile-nav-contact"
+            href="https://wa.me/917865913249"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            WhatsApp Support <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
         </nav>
         <div className="header-actions">
-          <Link aria-label="Search products" className="icon-button" href="/shop"><Search size={19} /></Link>
-          <a aria-label="Your wishlist" className="icon-button wishlist-button" href="/wishlist"><Heart size={19} /></a>
+          <button
+            aria-label="Search products (Ctrl+K)"
+            className="icon-button"
+            onClick={() => setSearchOpen(true)}
+            type="button"
+          >
+            <Search size={19} />
+          </button>
+          <a aria-label="Your wishlist" className="icon-button wishlist-button" href="/cart">
+            <Heart size={19} />
+          </a>
           <div className="profile-menu">
             <button
               aria-expanded={profileOpen}
@@ -77,17 +117,36 @@ export function StorefrontHeader() {
             </button>
             {profileOpen ? (
               <div className="profile-menu-panel" role="menu">
-                <a href="/login" role="menuitem" onClick={() => setProfileOpen(false)}>Log in</a>
-                <a href="/signup" role="menuitem" onClick={() => setProfileOpen(false)}>Sign up for 10% off</a>
+                <Link href="/faq" role="menuitem" onClick={() => setProfileOpen(false)}>
+                  Customer Care
+                </Link>
                 <hr className="profile-menu-divider" />
-                <a href="/shop" role="menuitem" onClick={() => setProfileOpen(false)}>Shop all products</a>
-                <a href="/faq" role="menuitem" onClick={() => setProfileOpen(false)}>Help and FAQs</a>
+                <Link href="/shop" role="menuitem" onClick={() => setProfileOpen(false)}>
+                  Shop all products
+                </Link>
+                <Link href="/contact" role="menuitem" onClick={() => setProfileOpen(false)}>
+                  Contact support
+                </Link>
+                <Link href="/faq" role="menuitem" onClick={() => setProfileOpen(false)}>
+                  Help &amp; FAQs
+                </Link>
               </div>
             ) : null}
           </div>
-          <Link aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="bag-button" href="/cart"><ShoppingBag size={18} /><span className="bag-label">Bag</span><span aria-atomic="true" aria-live="polite" className="bag-count">{itemCount}</span></Link>
+          <Link
+            aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`}
+            className="bag-button"
+            href="/cart"
+          >
+            <ShoppingBag size={18} />
+            <span className="bag-label">Bag</span>
+            <span aria-atomic="true" aria-live="polite" className="bag-count">
+              {itemCount}
+            </span>
+          </Link>
         </div>
       </header>
+      <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
 }

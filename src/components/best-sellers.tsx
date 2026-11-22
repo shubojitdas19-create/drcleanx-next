@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useState, useMemo } from "react";
 import { ArrowRight } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { ProductCard, type StoreProduct } from "@/components/product-card";
+import type { Product } from "@/lib/api/fallback-data";
 
 const products: StoreProduct[] = [
   {
@@ -93,11 +95,43 @@ const products: StoreProduct[] = [
   },
 ];
 
-export function BestSellers() {
+type BestSellersProps = {
+  initialProducts?: Product[];
+};
+
+export function BestSellers({ initialProducts }: BestSellersProps = {}) {
   const { addItem } = useCart();
   const [addedProductId, setAddedProductId] = useState<string | null>(null);
-  const [showAllProducts, setShowAllProducts] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+
+  const activeProducts = useMemo(() => {
+    if (initialProducts && initialProducts.length > 0) {
+      const featured = initialProducts.filter((p) => p.isFeatured);
+      const combined = [...featured];
+      for (const p of initialProducts) {
+        if (!combined.some((item) => (item.slug || item.id) === (p.slug || p.id))) {
+          combined.push(p);
+        }
+        if (combined.length >= 8) break;
+      }
+      const list = combined.slice(0, 8);
+      return list.map((p) => {
+        const sizeSpec = p.specifications?.find((s) => s.label === "Size")?.value;
+        return {
+          id: p.slug || p.id,
+          name: p.name,
+          category: p.category?.name || "Everyday Care",
+          size: sizeSpec || p.variants?.[0]?.title || "500 ml",
+          price: `₹${p.basePrice}`,
+          description: p.description || "",
+          image: p.media?.[0]?.url || "/drcleanx-glass-cleaner.png",
+          imageAlt: `${p.name} bottle`,
+          photoBackground: false,
+        };
+      });
+    }
+    return products.slice(0, 8);
+  }, [initialProducts]);
 
   function handleAdd(product: StoreProduct) {
     addItem(product.id, 1, {
@@ -110,11 +144,6 @@ export function BestSellers() {
     });
     setAddedProductId(product.id);
     setStatusMessage(`${product.name} added to your bag.`);
-  }
-
-  function handleExploreAll() {
-    setShowAllProducts(true);
-    setStatusMessage("All eight products are now shown.");
   }
 
   return (
@@ -132,22 +161,19 @@ export function BestSellers() {
         </header>
 
         <div className="best-sellers-actions">
-          <a className="best-sellers-explore" href="#all-products" onClick={handleExploreAll}>
+          <Link className="best-sellers-explore" href="/shop">
             Explore all products
             <ArrowRight aria-hidden="true" size={16} />
-          </a>
+          </Link>
         </div>
 
         <ul
           aria-label="DrCleanX everyday essentials"
-          className={`best-sellers-grid${showAllProducts ? " is-expanded" : ""}`}
+          className="best-sellers-grid"
           id="all-products"
         >
-          {products.map((product, index) => (
-            <li
-              className={`best-sellers-item${index >= 6 ? " best-sellers-item--extra" : ""}`}
-              key={product.id}
-            >
+          {activeProducts.map((product) => (
+            <li className="best-sellers-item" key={product.id}>
               <ProductCard
                 isAdded={addedProductId === product.id}
                 onAdd={handleAdd}

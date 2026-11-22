@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type PropsWithChildren } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
 import { shopProducts } from "@/components/shop-products";
 
 export type CartProductDetails = {
@@ -28,6 +28,7 @@ type CartContextValue = {
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
+const STORAGE_KEY = "drcleanx_cart_v1";
 
 function getProductDetails(productKey: string): CartProductDetails | undefined {
   for (const product of shopProducts) {
@@ -48,7 +49,27 @@ function getProductDetails(productKey: string): CartProductDetails | undefined {
 }
 
 export function CartProvider({ children }: PropsWithChildren) {
-  const [items, setItems] = useState<CartItem[]>([]);
+  const [items, setItems] = useState<CartItem[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // ignore
+    }
+  }, [items]);
 
   const addItem = useCallback((productKey: string, quantity = 1, details?: CartProductDetails) => {
     const productDetails = details ?? getProductDetails(productKey);
@@ -58,9 +79,11 @@ export function CartProvider({ children }: PropsWithChildren) {
     setItems((current) => {
       const existing = current.find((item) => item.key === productKey);
       if (existing) {
-        return current.map((item) => item.key === productKey
-          ? { ...item, ...productDetails, quantity: Math.min(99, item.quantity + requestedQuantity) }
-          : item);
+        return current.map((item) =>
+          item.key === productKey
+            ? { ...item, ...productDetails, quantity: Math.min(99, item.quantity + requestedQuantity) }
+            : item,
+        );
       }
       return [...current, { ...productDetails, key: productKey, quantity: Math.min(99, requestedQuantity) }];
     });
@@ -73,9 +96,9 @@ export function CartProvider({ children }: PropsWithChildren) {
       setItems((current) => current.filter((item) => item.key !== productKey));
       return;
     }
-    setItems((current) => current.map((item) => item.key === productKey
-      ? { ...item, quantity: Math.min(99, nextQuantity) }
-      : item));
+    setItems((current) =>
+      current.map((item) => (item.key === productKey ? { ...item, quantity: Math.min(99, nextQuantity) } : item)),
+    );
   }, []);
 
   const removeItem = useCallback((productKey: string) => {

@@ -4,38 +4,37 @@ import { Play } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
-const INITIAL_VIDEO_COUNT = 4;
+// Actual video files added by the brand owner
+const VIDEO_FILES = [
+  "/videos/customer-review-1.mp4",
+  "/videos/customer-review-2.mp4",
+];
 
 const videoReviews = [
-  { id: "review-1", name: "Priya S.", location: "Kolkata", poster: "/products/home-care-trio.jpg" },
-  { id: "review-2", name: "Anik D.", location: "Howrah", poster: "/products/floor-cleaner.jpg" },
-  { id: "review-3", name: "Moumita R.", location: "Salt Lake", poster: "/products/glass-toilet-pair.jpg" },
-  { id: "review-4", name: "Subhajit M.", location: "Tarakeswar", poster: "/products/dishwash-gel.jpg" },
-  { id: "review-5", name: "Rina B.", location: "Durgapur", poster: "/products/toilet-brush-set.jpg" },
-  { id: "review-6", name: "Debashree P.", location: "Hooghly", poster: "/products/scented-balls.jpg" },
-  { id: "review-7", name: "Sourav K.", location: "Asansol", poster: "/products/glass-cleaner.jpg" },
-  { id: "review-8", name: "Ishita G.", location: "Siliguri", poster: "/products/home-care-trio.jpg" },
+  { id: "review-1", name: "Dr Cleanx Review", location: "Customer", poster: "/products/home-care-trio.jpg", src: VIDEO_FILES[0] },
+  { id: "review-2", name: "Dr Cleanx Review", location: "Customer", poster: "/products/floor-cleaner.jpg", src: VIDEO_FILES[1] },
+  { id: "review-3", name: "Dr Cleanx Review", location: "Customer", poster: "/products/glass-toilet-pair.jpg", src: VIDEO_FILES[0] },
+  { id: "review-4", name: "Dr Cleanx Review", location: "Customer", poster: "/products/dishwash-gel.jpg", src: VIDEO_FILES[1] },
 ];
 
 type VideoReview = (typeof videoReviews)[number];
 
-function VideoReviewCard({ review }: { review: VideoReview }) {
+function VideoReviewCard({ review, index }: { review: VideoReview; index: number }) {
   const [isPlaying, setIsPlaying] = useState(false);
-  const label = `Play video review by ${review.name}, ${review.location}`;
+  const label = `Play Dr Cleanx video review ${index + 1}`;
 
   return (
     <figure className="video-review-card">
       {isPlaying ? (
         <video
-          aria-label={`Video review by ${review.name}, ${review.location}`}
+          aria-label={label}
           autoPlay
-          className="video-review-thumb"
+          className="video-review-player"
           controls
           playsInline
           poster={review.poster}
-        >
-          <source src={`/videos/${review.id}.mp4`} type="video/mp4" />
-        </video>
+          src={review.src}
+        />
       ) : (
         <button aria-label={label} className="video-review-thumb" onClick={() => setIsPlaying(true)} type="button">
           <Image alt="" className="object-cover" fill sizes="(max-width: 680px) 45vw, 25vw" src={review.poster} />
@@ -45,18 +44,14 @@ function VideoReviewCard({ review }: { review: VideoReview }) {
         </button>
       )}
       <figcaption className="video-review-caption">
-        <p className="video-review-name">{review.name}</p>
-        <p className="video-review-location">{review.location}</p>
+        <p className="video-review-name">Dr Cleanx Customer Review</p>
+        <p className="video-review-location">Video {index + 1}</p>
       </figcaption>
     </figure>
   );
 }
 
 export function VideoReviews() {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const hasMoreVideos = videoReviews.length > INITIAL_VIDEO_COUNT;
-  const visibleVideos = isExpanded ? videoReviews : videoReviews.slice(0, INITIAL_VIDEO_COUNT);
-
   return (
     <section aria-labelledby="video-reviews-title" className="video-reviews" id="video-reviews">
       <div className="home-section-inner">
@@ -67,25 +62,12 @@ export function VideoReviews() {
         </header>
 
         <ul aria-label="Customer video reviews" className="video-review-grid">
-          {visibleVideos.map((review) => (
+          {videoReviews.map((review, i) => (
             <li key={review.id}>
-              <VideoReviewCard review={review} />
+              <VideoReviewCard index={i} review={review} />
             </li>
           ))}
         </ul>
-
-        {hasMoreVideos ? (
-          <div className="video-review-more">
-            <button
-              aria-controls="video-reviews"
-              aria-expanded={isExpanded}
-              onClick={() => setIsExpanded((expanded) => !expanded)}
-              type="button"
-            >
-              {isExpanded ? "Show fewer videos" : "View more videos"}
-            </button>
-          </div>
-        ) : null}
       </div>
     </section>
   );

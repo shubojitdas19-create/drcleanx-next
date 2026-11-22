@@ -1,24 +1,85 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowRight, Info, Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { ShopProductCard } from "@/components/shop-product-card";
-import { shopProducts } from "@/components/shop-products";
+import { shopProducts, toShopProduct, type ShopProduct } from "@/components/shop-products";
+import type { Product, StoreCategory } from "@/lib/api/fallback-data";
 
 type SortMode = "featured" | "price-asc" | "price-desc" | "name";
 
-const categories = ["All products", ...Array.from(new Set(shopProducts.map((product) => product.category)))];
+type ShopCatalogProps = {
+  initialProducts?: Product[];
+  initialCategories?: StoreCategory[];
+  initialCategory?: string;
+  initialSearch?: string;
+};
 
-function startingPrice(product: (typeof shopProducts)[number]) {
+function startingPrice(product: ShopProduct) {
   return product.variants?.[0]?.price ?? product.price;
 }
 
-export function ShopCatalog() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All products");
+export function ShopCatalog({
+  initialProducts,
+  initialCategories,
+  initialCategory,
+  initialSearch,
+}: ShopCatalogProps) {
+  const baseProducts = useMemo<ShopProduct[]>(() => {
+    if (initialProducts && initialProducts.length > 0) {
+      return initialProducts.map(toShopProduct);
+    }
+    return shopProducts;
+  }, [initialProducts]);
+
+  const categories = useMemo<string[]>(() => {
+    if (initialCategories && initialCategories.length > 0) {
+      return ["All products", ...initialCategories.map((c) => c.name)];
+    }
+    return ["All products", ...Array.from(new Set(baseProducts.map((p) => p.category)))];
+  }, [initialCategories, baseProducts]);
+
+  const resolvedInitialCategory = useMemo(() => {
+    if (!initialCategory || initialCategory === "All products" || initialCategory === "all") {
+      return "All products";
+    }
+    // Check if initialCategory matches a category slug
+    const matchedCategory = initialCategories?.find(
+      (c) =>
+        c.slug.toLowerCase() === initialCategory.toLowerCase() ||
+        c.name.toLowerCase() === initialCategory.toLowerCase()
+    );
+    if (matchedCategory) return matchedCategory.name;
+
+    // Check if it matches any baseProduct category
+    const matchedProduct = baseProducts.find(
+      (p) =>
+        p.categorySlug?.toLowerCase() === initialCategory.toLowerCase() ||
+        p.category.toLowerCase() === initialCategory.toLowerCase()
+    );
+    if (matchedProduct) return matchedProduct.category;
+
+    return initialCategory;
+  }, [initialCategory, initialCategories, baseProducts]);
+
+  const [searchTerm, setSearchTerm] = useState(initialSearch || "");
+  const [activeCategory, setActiveCategory] = useState(resolvedInitialCategory);
   const [sortMode, setSortMode] = useState<SortMode>("featured");
   const categoryListRef = useRef<HTMLDivElement>(null);
+
+  const [prevSearch, setPrevSearch] = useState(initialSearch);
+  const [prevCategory, setPrevCategory] = useState(resolvedInitialCategory);
+
+  if (initialSearch !== prevSearch) {
+    setPrevSearch(initialSearch);
+    setSearchTerm(initialSearch || "");
+  }
+
+  if (resolvedInitialCategory !== prevCategory) {
+    setPrevCategory(resolvedInitialCategory);
+    setActiveCategory(resolvedInitialCategory);
+  }
 
   function clearFilters() {
     setSearchTerm("");
@@ -28,8 +89,13 @@ export function ShopCatalog() {
 
   const visibleProducts = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    const result = shopProducts.filter((product) => {
-      const matchesCategory = activeCategory === "All products" || product.category === activeCategory;
+    const result = baseProducts.filter((product) => {
+      const matchesCategory =
+        activeCategory === "All products" ||
+        product.category === activeCategory ||
+        product.category.toLowerCase() === activeCategory.toLowerCase() ||
+        (product.categorySlug && product.categorySlug.toLowerCase() === activeCategory.toLowerCase());
+
       const searchableText = [
         product.name,
         product.category,
@@ -52,7 +118,7 @@ export function ShopCatalog() {
     }
 
     return result;
-  }, [activeCategory, searchTerm, sortMode]);
+  }, [baseProducts, activeCategory, searchTerm, sortMode]);
 
   return (
     <main className="shop-page">
@@ -72,8 +138,8 @@ export function ShopCatalog() {
               Explore the collection
               <ArrowRight aria-hidden="true" size={17} />
             </a>
-            <div aria-label={`${shopProducts.length} products in the collection`} className="shop-hero-meta">
-              <span className="shop-meta-mark" aria-hidden="true">{shopProducts.length}</span>
+            <div aria-label={`${baseProducts.length} products in the collection`} className="shop-hero-meta">
+              <span className="shop-meta-mark" aria-hidden="true">{baseProducts.length}</span>
               <span>Home care, freshness and everyday utility</span>
             </div>
           </div>
@@ -102,16 +168,8 @@ export function ShopCatalog() {
                 From glass and floors to bathroom, kitchen and home-care essentials.
               </p>
             </div>
-            <p className="shop-total-count">{shopProducts.length} products</p>
+            <p className="shop-total-count">{baseProducts.length} products</p>
           </header>
-
-          <div className="shop-price-note" role="note">
-            <Info aria-hidden="true" size={18} />
-            <p>
-              <strong>Preview pricing:</strong> These frontend prices are illustrative and can be replaced
-              with your final price list before launch.
-            </p>
-          </div>
 
           <div className="shop-toolbar">
             <div className="shop-search-wrap">
@@ -165,7 +223,7 @@ export function ShopCatalog() {
 
           <div className="shop-results-line">
             <p aria-atomic="true" aria-live="polite">
-              Showing <strong>{visibleProducts.length}</strong> of {shopProducts.length} products
+              Showing <strong>{visibleProducts.length}</strong> of {baseProducts.length} products
             </p>
             {searchTerm || activeCategory !== "All products" ? (
               <button

@@ -6,13 +6,16 @@ import { NewsletterFooter } from "@/components/newsletter-footer";
 import { StorefrontHeader } from "@/components/storefront-header";
 
 export const metadata: Metadata = {
-  title: "Our Story | DrCleanX",
+  title: "About Dr Cleanx | Cleaning Essentials Crafted in West Bengal",
   description:
-    "Get to know DrCleanX: practical home-care essentials, a clear point of view, and roots in Tarakeswar, Hooghly.",
+    "Learn about Dr Cleanx (DrCleanX): everyday home-care cleaning essentials, uncompromising quality, and our manufacturing roots in Tarakeswar, Hooghly, West Bengal.",
+  alternates: {
+    canonical: "https://drcleanx.com/about",
+  },
   openGraph: {
-    title: "Our Story | DrCleanX",
+    title: "About Dr Cleanx | Cleaning Essentials Crafted in West Bengal",
     description:
-      "Discover the idea behind DrCleanX and our approach to everyday home care.",
+      "Discover the story behind Dr Cleanx, our mission for honest cleaning essentials, and our roots in Tarakeswar, Hooghly.",
     url: "https://drcleanx.com/about",
     type: "website",
   },
@@ -55,7 +58,7 @@ export default function OurStoryPage() {
                 <span>for every home.</span>
               </h1>
               <p className="story-hero-description">
-                DrCleanX is a home-care brand from Tarakeswar, Hooghly, built around one simple belief:
+                Founded by Arnab Patra, Dr Cleanx is a home-care brand from Tarakeswar, Hooghly, built around one simple belief:
                 everyday cleaning should feel clear, practical, and easy to fit into real life.
               </p>
               <div className="story-hero-actions">
@@ -63,8 +66,8 @@ export default function OurStoryPage() {
                   Explore our essentials
                   <ArrowRight aria-hidden="true" size={17} />
                 </Link>
-                <a className="story-secondary-link" href="mailto:info@drcleanx.com">
-                  Talk to our team
+                <a className="story-secondary-link" href="https://wa.me/917865913249">
+                  Chat on WhatsApp
                 </a>
               </div>
               <p className="story-location">

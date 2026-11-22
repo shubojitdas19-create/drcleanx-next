@@ -3,15 +3,18 @@
 > **For the AI:** This document outlines the frontend architecture for "Dr Cleanx", a premium B2C e-commerce brand selling household cleaning products and hygiene solutions based in West Bengal. 
 
 ## Business Context & Contact
-- **Brand Name:** DrcleanX
+- **Brand Name:** Dr Cleanx
 - **Website:** Drcleanx.com
+- **Founder / Owner:** Arnab Patra
 - **Products:** Premium home cleaning solutions, liquid detergents, dishwashers, floor cleaners, and hygiene products.
 - **Audience:** Everyday consumers, families, and homemakers looking for safe, effective, and premium cleaning products.
 - **Contact:** 
-  - Phone: +91 3212458807
-  - WhatsApp: +91 9832108395
+  - Customer Support Calling: +91 3212458807
+  - WhatsApp Support: +91 7865913249
   - Email: info@drcleanx.com
   - Location: Tarakeswar, Hooghly, West Bengal, 712410
+  - Facebook: https://www.facebook.com/profile.php?id=61593675178062
+  - Instagram: https://www.instagram.com/drcleanx_official/?hl=en
 
 ## Design System Rules
 - **Theme Vibe:** "Aqua & Crisp White". Bright, refreshing, premium, and trustworthy. DO NOT use dark, industrial, or moody aesthetics. 

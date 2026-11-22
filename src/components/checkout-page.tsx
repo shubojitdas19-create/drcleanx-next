@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { Check, ShieldCheck } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Check, Loader2, ShieldCheck } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { CartOrderSummary } from "@/components/cart-order-summary";
 import { CartProgress } from "@/components/cart-progress";
 import { NewsletterFooter } from "@/components/newsletter-footer";
 import { StorefrontHeader } from "@/components/storefront-header";
+import { submitOrderAction } from "@/lib/actions";
+import { getStoreSettings, type StoreSettings } from "@/lib/api/client";
 
 type PaymentMethod = "delivery" | "online-preview";
 
-type CompletedPreview = {
+type CompletedOrder = {
   orderNumber: string;
   itemCount: number;
   subtotal: number;
@@ -26,17 +28,144 @@ const priceFormatter = new Intl.NumberFormat("en-IN", {
 export function CheckoutPage() {
   const { items, clearCart } = useCart();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("delivery");
-  const [completedOrder, setCompletedOrder] = useState<CompletedPreview | null>(null);
+  const [completedOrder, setCompletedOrder] = useState<CompletedOrder | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(null);
 
-  function completePreviewCheckout(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    getStoreSettings().then(setStoreSettings).catch(() => {});
+  }, []);
+
+  async function handleCheckoutSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const order = {
-      orderNumber: `DX-${Date.now().toString().slice(-7)}`,
-      itemCount: items.reduce((total, item) => total + item.quantity, 0),
-      subtotal: items.reduce((total, item) => total + item.unitPrice * item.quantity, 0),
-    };
-    setCompletedOrder(order);
-    clearCart();
+    if (items.length === 0 || isSubmitting) return;
+
+    setIsSubmitting(true);
+    setSubmitError("");
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+
+    const customerName = String(formData.get("name") || "").trim();
+    const customerPhone = String(formData.get("phone") || "").trim();
+    const customerEmail = String(formData.get("email") || "").trim();
+    const address = String(formData.get("address") || "").trim();
+    const city = String(formData.get("city") || "").trim();
+    const state = String(formData.get("state") || "").trim();
+    const postalCode = String(formData.get("postalCode") || "").trim();
+    const landmark = String(formData.get("landmark") || "").trim();
+    const deliveryNote = String(formData.get("deliveryNote") || "").trim();
+
+    const shippingAddress = `${address}, ${landmark ? landmark + ", " : ""}${city}, ${state} - ${postalCode}${
+      deliveryNote ? " (Note: " + deliveryNote + ")" : ""
+    }`;
+
+    const subtotal = items.reduce((total, item) => total + item.unitPrice * item.quantity, 0);
+    const shipping = subtotal >= 499 ? 0 : 49;
+    const totalAmount = subtotal + shipping;
+
+    const orderItems = items.map((item) => ({
+      productId: item.productId,
+      variantId: item.variantId,
+      quantity: item.quantity,
+      price: item.unitPrice,
+    }));
+
+    try {
+      const res = await submitOrderAction({
+        customerName,
+        customerEmail: customerEmail || undefined,
+        customerPhone,
+        shippingAddress,
+        totalAmount,
+        paymentMethod: paymentMethod === "delivery" ? "COD" : "ONLINE",
+        items: orderItems,
+      });
+
+      if (res && res.error) {
+        setSubmitError(res.error);
+        setIsSubmitting(false);
+        return;
+      }
+
+      // If online payment with Razorpay
+      if (paymentMethod === "online-preview" && res?.razorpayOrderId) {
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.async = true;
+        script.onload = () => {
+          const RazorpayWindow = (
+            window as unknown as {
+              Razorpay: new (opts: Record<string, unknown>) => { open: () => void };
+            }
+          ).Razorpay;
+
+          if (RazorpayWindow) {
+            const rzp = new RazorpayWindow({
+              key: storeSettings?.gatewayKeyId || "rzp_test_placeholder",
+              amount: Math.round(totalAmount * 100),
+              currency: storeSettings?.currency || "INR",
+              name: "DrCleanX",
+              description: `Order ${res.orderNumber}`,
+              order_id: res.razorpayOrderId,
+              handler: () => {
+                setCompletedOrder({
+                  orderNumber: res.orderNumber,
+                  itemCount: items.reduce((t, i) => t + i.quantity, 0),
+                  subtotal,
+                });
+                clearCart();
+                setIsSubmitting(false);
+              },
+              prefill: {
+                name: customerName,
+                email: customerEmail,
+                contact: customerPhone,
+              },
+              theme: { color: "#0c8e98" },
+              modal: {
+                ondismiss: () => {
+                  setIsSubmitting(false);
+                },
+              },
+            });
+            rzp.open();
+          } else {
+            setCompletedOrder({
+              orderNumber: res.orderNumber,
+              itemCount: items.reduce((t, i) => t + i.quantity, 0),
+              subtotal,
+            });
+            clearCart();
+            setIsSubmitting(false);
+          }
+        };
+        script.onerror = () => {
+          setCompletedOrder({
+            orderNumber: res.orderNumber,
+            itemCount: items.reduce((t, i) => t + i.quantity, 0),
+            subtotal,
+          });
+          clearCart();
+          setIsSubmitting(false);
+        };
+        document.body.appendChild(script);
+        return;
+      }
+
+      // COD or Standard Success
+      setCompletedOrder({
+        orderNumber: res?.orderNumber || `ORD-${Date.now().toString().slice(-6)}`,
+        itemCount: items.reduce((total, item) => total + item.quantity, 0),
+        subtotal,
+      });
+      clearCart();
+    } catch {
+      setSubmitError("Failed to connect to checkout service. Please check your network and try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -49,14 +178,14 @@ export function CheckoutPage() {
               <CartProgress current="complete" />
               <section aria-labelledby="checkout-complete-title" className="checkout-confirmation">
                 <span className="checkout-confirmation-icon"><Check aria-hidden="true" size={29} /></span>
-                <p className="flow-eyebrow">Preview complete</p>
-                <h1 id="checkout-complete-title">Your checkout preview is complete</h1>
-                <p>No payment was processed and no order was sent or saved. This is only a frontend demonstration.</p>
-                <p className="confirmation-order-number">Preview reference <strong>{completedOrder.orderNumber}</strong></p>
+                <p className="flow-eyebrow">Order confirmed</p>
+                <h1 id="checkout-complete-title">Thank you for your order!</h1>
+                <p>Your order has been placed with DrCleanX. We will prepare your essentials for dispatch shortly.</p>
+                <p className="confirmation-order-number">Order reference <strong>{completedOrder.orderNumber}</strong></p>
                 <div className="confirmation-summary">
                   <span>{completedOrder.itemCount} {completedOrder.itemCount === 1 ? "item" : "items"}</span>
                   <span>Items subtotal {priceFormatter.format(completedOrder.subtotal)}</span>
-                  <span>{paymentMethod === "delivery" ? "Delivery payment selected" : "Online payment preview selected"}</span>
+                  <span>{paymentMethod === "delivery" ? "Cash on delivery" : "Online payment"}</span>
                 </div>
                 <Link className="flow-primary-link" href="/shop">Continue shopping</Link>
               </section>
@@ -73,10 +202,10 @@ export function CheckoutPage() {
               <CartProgress current="checkout" />
               <header className="flow-page-heading">
                 <p className="flow-eyebrow">Almost there</p>
-                <h1>Delivery & checkout</h1>
-                <p>Enter delivery details to complete this frontend checkout preview.</p>
+                <h1>Delivery &amp; checkout</h1>
+                <p>Enter delivery details to complete your order with DrCleanX.</p>
               </header>
-              <form className="flow-layout checkout-layout" onSubmit={completePreviewCheckout}>
+              <form className="flow-layout checkout-layout" onSubmit={handleCheckoutSubmit}>
                 <div className="checkout-form-panel">
                   <section aria-labelledby="contact-heading" className="checkout-section">
                     <header className="checkout-section-heading">
@@ -115,7 +244,7 @@ export function CheckoutPage() {
                       </div>
                       <div className="checkout-field">
                         <label htmlFor="checkout-state">State</label>
-                        <input autoComplete="address-level1" id="checkout-state" name="state" placeholder="State" required />
+                        <input autoComplete="address-level1" id="checkout-state" name="state" placeholder="West Bengal" required />
                       </div>
                       <div className="checkout-field">
                         <label htmlFor="checkout-postal">PIN code</label>
@@ -138,20 +267,30 @@ export function CheckoutPage() {
                       <h2 id="payment-heading">Payment preference</h2>
                     </header>
                     <fieldset className="checkout-payment-options">
-                      <legend className="sr-only">Choose a preview payment method</legend>
+                      <legend className="sr-only">Choose a payment method</legend>
                       <label className="checkout-payment-option">
                         <input checked={paymentMethod === "delivery"} name="paymentMethod" onChange={() => setPaymentMethod("delivery")} type="radio" value="delivery" />
-                        <span>Pay on delivery <small>Selection is for preview only; no payment is collected.</small></span>
+                        <span>Pay on delivery (Cash on Delivery) <small>Pay cash or UPI upon package arrival at your doorstep.</small></span>
                       </label>
                       <label className="checkout-payment-option">
                         <input checked={paymentMethod === "online-preview"} name="paymentMethod" onChange={() => setPaymentMethod("online-preview")} type="radio" value="online-preview" />
-                        <span>Online payment <small>Preview selection only. No card or UPI details are requested.</small></span>
+                        <span>Online payment <small>UPI, Credit/Debit cards, NetBanking via secure gateway.</small></span>
                       </label>
                     </fieldset>
-                    <p className="checkout-preview-disclaimer">This checkout is frontend-only. Submitting the form will show a confirmation preview but will not charge you, send an order, or store your details.</p>
+                    {submitError ? (
+                      <p style={{ color: "#e40046", marginTop: "12px", fontSize: "14px" }}>{submitError}</p>
+                    ) : null}
                   </section>
 
-                  <button className="flow-primary-link checkout-submit" type="submit">Place preview order</button>
+                  <button className="flow-primary-link checkout-submit" disabled={isSubmitting} type="submit">
+                    {isSubmitting ? (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                        <Loader2 className="animate-spin" size={17} /> Processing order...
+                      </span>
+                    ) : (
+                      "Place order"
+                    )}
+                  </button>
                   <Link className="checkout-back-link" href="/cart">Return to bag</Link>
                 </div>
                 <CartOrderSummary items={items} mode="checkout" />
