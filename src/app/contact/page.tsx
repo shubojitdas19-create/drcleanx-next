@@ -5,17 +5,18 @@ import { StorefrontHeader } from "@/components/storefront-header";
 import { ContactForm } from "./contact-form";
 
 export const metadata: Metadata = {
-  title: "Contact Dr Cleanx | Support & Inquiries | Tarakeswar, Hooghly",
+  title: "Contact drcleanx - Customer Support & Bulk Supply Inquiries",
   description:
-    "Get in touch with Dr Cleanx customer service, wholesale inquiries, or WhatsApp support (+91 7865913249) based in Tarakeswar, Hooghly, West Bengal.",
+    "Get in touch with drcleanx customer service, wholesale cleaning supply inquiries, or WhatsApp support (+91 7865913249) based in Tarakeswar, Hooghly, West Bengal.",
   alternates: {
     canonical: "https://drcleanx.com/contact",
   },
   openGraph: {
-    title: "Contact Dr Cleanx | Customer Support & Inquiries",
+    title: "Contact drcleanx | Customer Support & Inquiries",
     description:
-      "Reach Dr Cleanx by phone (+91 3212458807), WhatsApp (+91 7865913249), or email info@drcleanx.com. Fast assistance for orders and bulk supply.",
+      "Reach drcleanx by phone (+91 3212458807), WhatsApp (+91 7865913249), or email info@drcleanx.com. Fast assistance for orders and bulk supply.",
     url: "https://drcleanx.com/contact",
+    siteName: "drcleanx",
     type: "website",
   },
 };

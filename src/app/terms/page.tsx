@@ -3,8 +3,8 @@ import { NewsletterFooter } from "@/components/newsletter-footer";
 import { StorefrontHeader } from "@/components/storefront-header";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions | Dr Cleanx",
-  description: "The terms that apply when you use the Dr Cleanx website and place orders.",
+  title: "Terms & Conditions",
+  description: "The terms that apply when you use the drcleanx website and place orders.",
   alternates: {
     canonical: "https://drcleanx.com/terms",
   },

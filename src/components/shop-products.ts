@@ -15,6 +15,7 @@ export type ShopProduct = {
   price: number;
   description: string;
   image: string;
+  images?: string[];
   imageAlt: string;
   badge?: string;
   variants?: ShopVariant[];
@@ -33,7 +34,12 @@ export function toShopProduct(p: Product): ShopProduct {
     price: Number(v.priceOverride ?? p.basePrice),
   }));
 
-  const primaryImage = p.media?.[0]?.url || "/products/glass-cleaner-single.jpg";
+  const mediaImages = (p.media || [])
+    .filter((m) => m.mediaType !== "video" && Boolean(m.url))
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map((m) => m.url);
+  const uniqueImages = Array.from(new Set(mediaImages));
+  const primaryImage = uniqueImages[0] || "/products/glass-cleaner-single.jpg";
   const size = sizeSpec || variants[0]?.label || "Pack of 1";
 
   return {
@@ -45,7 +51,8 @@ export function toShopProduct(p: Product): ShopProduct {
     price: p.basePrice,
     description: p.description || "",
     image: primaryImage,
-    imageAlt: `${p.name} - DrCleanX`,
+    images: uniqueImages.length > 0 ? uniqueImages : [primaryImage],
+    imageAlt: `${p.name} - drcleanx`,
     badge: badgeSpec || (variants.length > 1 ? "Size options" : undefined),
     variants: variants.length > 0 ? variants : undefined,
     safetyNote: safetySpec || undefined,

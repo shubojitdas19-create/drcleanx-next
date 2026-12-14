@@ -43,7 +43,7 @@ export function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
     // Fetch latest products
     getStoreProducts(undefined, 100).then((data) => {
-      if (data && data.length > 0) {
+      if (Array.isArray(data)) {
         setAllProducts(data);
       }
     });

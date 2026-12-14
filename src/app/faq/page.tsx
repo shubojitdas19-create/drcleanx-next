@@ -5,17 +5,18 @@ import { NewsletterFooter } from "@/components/newsletter-footer";
 import { StorefrontHeader } from "@/components/storefront-header";
 
 export const metadata: Metadata = {
-  title: "Frequently Asked Questions | Dr Cleanx Help Center",
+  title: "Frequently Asked Questions - Floor, Glass & Home Care Help",
   description:
-    "Find clear answers about Dr Cleanx orders, delivery rates, product usage safety, and discount codes from Tarakeswar, Hooghly.",
+    "Find clear answers about drcleanx cleaning product orders, free delivery, marble/tile floor cleaner safety, child & pet safety, and discount codes.",
   alternates: {
     canonical: "https://drcleanx.com/faq",
   },
   openGraph: {
-    title: "Frequently Asked Questions | Dr Cleanx Help Center",
+    title: "Frequently Asked Questions | drcleanx Help Center",
     description:
-      "Find clear answers about Dr Cleanx orders, delivery rates, product usage safety, and discount codes.",
+      "Find clear answers about drcleanx orders, delivery rates, product usage safety, and discount codes.",
     url: "https://drcleanx.com/faq",
+    siteName: "drcleanx",
     type: "website",
   },
 };

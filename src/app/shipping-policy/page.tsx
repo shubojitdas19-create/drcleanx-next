@@ -5,9 +5,9 @@ import { NewsletterFooter } from "@/components/newsletter-footer";
 import { StorefrontHeader } from "@/components/storefront-header";
 
 export const metadata: Metadata = {
-  title: "Shipping & Delivery Policy | Dr Cleanx",
+  title: "Shipping & Delivery Policy",
   description:
-    "Learn about Dr Cleanx shipping rates, delivery timelines, packaging safety, and order tracking across West Bengal and India.",
+    "Learn about drcleanx shipping rates, free delivery above ₹499, delivery timelines, leak-proof packaging, and order tracking across West Bengal and India.",
   alternates: {
     canonical: "https://drcleanx.com/shipping-policy",
   },

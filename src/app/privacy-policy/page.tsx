@@ -5,9 +5,9 @@ import { NewsletterFooter } from "@/components/newsletter-footer";
 import { StorefrontHeader } from "@/components/storefront-header";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Dr Cleanx",
+  title: "Privacy Policy",
   description:
-    "Learn how Dr Cleanx collects, protects, and uses your personal data in accordance with Indian IT and data privacy regulations.",
+    "Learn how drcleanx collects, protects, and uses your personal data in accordance with Indian IT and data privacy regulations.",
   alternates: {
     canonical: "https://drcleanx.com/privacy-policy",
   },

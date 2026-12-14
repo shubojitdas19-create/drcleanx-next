@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Check, ShoppingBag } from "lucide-react";
+import { AutoSlideImage } from "@/components/auto-slide-image";
 
 export type StoreProduct = {
   id: string;
@@ -10,6 +10,7 @@ export type StoreProduct = {
   price: string;
   description: string;
   image: string;
+  images?: string[];
   imageAlt: string;
   photoBackground?: boolean;
 };
@@ -22,6 +23,7 @@ type ProductCardProps = {
 
 export function ProductCard({ product, isAdded, onAdd }: ProductCardProps) {
   const productHref = `/shop/${product.id}`;
+  const productImages = product.images && product.images.length > 0 ? product.images : [product.image];
 
   return (
     <article className="product-card">
@@ -36,12 +38,11 @@ export function ProductCard({ product, isAdded, onAdd }: ProductCardProps) {
           <span className="product-category-tag">{product.category}</span>
           <span className="product-size-chip">{product.size}</span>
           <div className="product-image-wrap">
-            <Image
+            <AutoSlideImage
               alt={product.imageAlt}
-              className="product-card-image"
-              fill
+              imageClassName="product-card-image"
+              images={productImages}
               sizes="(max-width: 680px) 42vw, (max-width: 1100px) 46vw, 24vw"
-              src={product.image}
             />
           </div>
         </div>

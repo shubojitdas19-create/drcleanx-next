@@ -5,9 +5,9 @@ import { NewsletterFooter } from "@/components/newsletter-footer";
 import { StorefrontHeader } from "@/components/storefront-header";
 
 export const metadata: Metadata = {
-  title: "Refund, Return & Cancellation Policy | Dr Cleanx",
+  title: "Refund, Return & Cancellation Policy",
   description:
-    "Learn about Dr Cleanx return policies, transit damage protection, order cancellations, and refund processing timelines.",
+    "Learn about drcleanx return policies, transit damage protection, order cancellations, and refund processing timelines.",
   alternates: {
     canonical: "https://drcleanx.com/refund-policy",
   },

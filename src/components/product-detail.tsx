@@ -3,13 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type ChangeEvent } from "react";
-import { Check, ChevronRight, Heart, ShieldAlert, ShoppingBag } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Heart, ShieldAlert, ShoppingBag } from "lucide-react";
+import { AutoSlideImage } from "@/components/auto-slide-image";
 import { useCart } from "@/components/cart-provider";
 import { ProductReviews } from "@/components/product-reviews";
 import { shopProducts, type ShopProduct } from "@/components/shop-products";
 
 type ProductDetailProps = {
   product: ShopProduct;
+  allProducts?: ShopProduct[];
 };
 
 const priceFormatter = new Intl.NumberFormat("en-IN", {
@@ -18,20 +20,25 @@ const priceFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 });
 
-export function ProductDetail({ product }: ProductDetailProps) {
+export function ProductDetail({ product, allProducts }: ProductDetailProps) {
   const { addItem } = useCart();
   const [selectedVariantId, setSelectedVariantId] = useState(product.variants?.[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [activeTab, setActiveTab] = useState<"details" | "reviews">("details");
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  const productImages = product.images && product.images.length > 0 ? product.images : [product.image];
+  const safeImageIndex = activeImageIndex % productImages.length;
 
   const selectedVariant = product.variants?.find((variant) => variant.id === selectedVariantId);
   const currentPrice = selectedVariant?.price ?? product.price;
   const currentSize = selectedVariant?.label ?? product.size;
-  const relatedProducts = shopProducts
+  const catalogSource = allProducts && allProducts.length > 0 ? allProducts : shopProducts;
+  const relatedProducts = catalogSource
     .filter((item) => item.id !== product.id && item.category === product.category)
-    .concat(shopProducts.filter((item) => item.id !== product.id && item.category !== product.category))
+    .concat(catalogSource.filter((item) => item.id !== product.id && item.category !== product.category))
     .slice(0, 4);
 
   function updateQuantity(event: ChangeEvent<HTMLInputElement>) {
@@ -68,15 +75,42 @@ export function ProductDetail({ product }: ProductDetailProps) {
         <section aria-labelledby="product-title" className="product-main-grid">
           <div className="product-visual">
             <div className="product-visual-frame">
-              <Image
+              <AutoSlideImage
+                activeIndex={safeImageIndex}
                 alt={product.imageAlt}
-                className="product-visual-image"
-                fill
+                imageClassName="product-visual-image"
+                images={productImages}
+                onIndexChange={setActiveImageIndex}
                 priority
+                showDots={false}
                 sizes="(max-width: 760px) 100vw, 50vw"
-                src={product.image}
               />
               {product.badge ? <span className="product-badge">{product.badge}</span> : null}
+              {productImages.length > 1 ? (
+                <>
+                  <button
+                    aria-label="Previous product photo"
+                    className="product-gallery-nav product-gallery-nav--prev"
+                    onClick={() =>
+                      setActiveImageIndex((prev) => (prev - 1 + productImages.length) % productImages.length)
+                    }
+                    type="button"
+                  >
+                    <ChevronLeft aria-hidden="true" size={18} />
+                  </button>
+                  <button
+                    aria-label="Next product photo"
+                    className="product-gallery-nav product-gallery-nav--next"
+                    onClick={() => setActiveImageIndex((prev) => (prev + 1) % productImages.length)}
+                    type="button"
+                  >
+                    <ChevronRight aria-hidden="true" size={18} />
+                  </button>
+                  <span className="product-gallery-counter" aria-live="polite">
+                    {safeImageIndex + 1} / {productImages.length}
+                  </span>
+                </>
+              ) : null}
               <button
                 aria-label={isSaved ? "Remove product from saved items" : "Save product"}
                 aria-pressed={isSaved}
@@ -87,6 +121,40 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 <Heart aria-hidden="true" fill={isSaved ? "currentColor" : "none"} size={19} />
               </button>
             </div>
+            {productImages.length > 1 ? (
+              <div className="product-thumbnails-wrap">
+                <div aria-label="Product photo thumbnails" className="product-thumbnails" role="region">
+                  {productImages.map((src, idx) => (
+                    <button
+                      aria-label={`View photo ${idx + 1} of ${productImages.length}`}
+                      aria-pressed={idx === safeImageIndex}
+                      className={`product-thumbnail-btn${idx === safeImageIndex ? " is-active" : ""}`}
+                      key={`${src}-${idx}`}
+                      onClick={(event) => {
+                        setActiveImageIndex(idx);
+                        event.currentTarget.scrollIntoView({
+                          behavior: "smooth",
+                          inline: "nearest",
+                          block: "nearest",
+                        });
+                      }}
+                      type="button"
+                    >
+                      <Image
+                        alt={`${product.name} thumbnail ${idx + 1}`}
+                        className="product-thumbnail-img"
+                        fill
+                        sizes="72px"
+                        src={src}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <p className="product-thumbnails-hint">
+                  Scroll or tap thumbnails to see all {productImages.length} photos
+                </p>
+              </div>
+            ) : null}
             <p className="product-image-caption">Product packaging and appearance may vary slightly by batch.</p>
           </div>
 
@@ -118,7 +186,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
             <div className="product-purchase-box">
               <div className="product-price-line">
                 <span className="product-price">{priceFormatter.format(currentPrice)}</span>
-                <span className="product-preview-label">Preview price</span>
+                <span className="product-preview-label">Inclusive of all taxes</span>
               </div>
 
               {product.variants ? (
@@ -171,7 +239,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
             </div>
 
             <p className="product-price-disclaimer">
-              Prices are illustrative for this frontend preview and may change before launch.
+              Free delivery across India on orders of ₹499 and above.
             </p>
           </div>
         </section>
@@ -217,7 +285,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
               <div><dt>Product</dt><dd>{product.name}</dd></div>
               <div><dt>Category</dt><dd>{product.category}</dd></div>
               <div><dt>Pack</dt><dd>{currentSize}</dd></div>
-              <div><dt>Price</dt><dd>{priceFormatter.format(currentPrice)} <span>(preview)</span></dd></div>
+              <div><dt>Price</dt><dd>{priceFormatter.format(currentPrice)}</dd></div>
             </dl>
             {product.safetyNote ? (
               <div className="product-detail-safety">
@@ -251,11 +319,15 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 <li key={item.id}>
                   <Link className="related-product-card" href={`/shop/${item.id}`}>
                     <span className="related-product-image-wrap">
-                      <Image alt={item.imageAlt} fill sizes="(max-width: 600px) 45vw, 220px" src={item.image} />
+                      <AutoSlideImage
+                        alt={item.imageAlt}
+                        images={item.images && item.images.length > 0 ? item.images : [item.image]}
+                        sizes="(max-width: 600px) 45vw, 220px"
+                      />
                     </span>
                     <span className="related-product-category">{item.category}</span>
                     <span className="related-product-name">{item.name}</span>
-                    <span className="related-product-price">{priceFormatter.format(item.price)} <small>preview</small></span>
+                    <span className="related-product-price">{priceFormatter.format(item.price)}</span>
                   </Link>
                 </li>
               ))}

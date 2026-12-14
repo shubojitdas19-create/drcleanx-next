@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Check, ShieldAlert, ShoppingBag } from "lucide-react";
 import { useState } from "react";
+import { AutoSlideImage } from "@/components/auto-slide-image";
 import { useCart } from "@/components/cart-provider";
 import type { ShopProduct } from "@/components/shop-products";
 
@@ -25,6 +25,7 @@ export function ShopProductCard({ product }: ShopProductCardProps) {
   const currentPrice = selectedVariant?.price ?? product.price;
   const currentSize = selectedVariant?.label ?? product.size;
   const variantSelectId = `shop-variant-${product.id}`;
+  const productImages = product.images && product.images.length > 0 ? product.images : [product.image];
 
   function handleAdd() {
     const productKey = selectedVariant ? `${product.id}-${selectedVariant.id}` : product.id;
@@ -47,12 +48,11 @@ export function ShopProductCard({ product }: ShopProductCardProps) {
         className="shop-product-art"
         href={`/shop/${product.id}`}
       >
-        <Image
+        <AutoSlideImage
           alt={product.imageAlt}
-          className="shop-product-image"
-          fill
+          imageClassName="shop-product-image"
+          images={productImages}
           sizes="(max-width: 680px) 46vw, (max-width: 1000px) 30vw, 23vw"
-          src={product.image}
         />
         {product.badge ? <span className="shop-product-badge">{product.badge}</span> : null}
       </Link>
@@ -98,7 +98,7 @@ export function ShopProductCard({ product }: ShopProductCardProps) {
         <div className="shop-product-buy">
           <div className="shop-product-price-row">
             <span className="shop-product-price">{priceFormatter.format(currentPrice)}</span>
-            <span className="shop-product-price-caption">preview</span>
+            <span className="shop-product-price-caption">per pack</span>
           </div>
           <button
             aria-label={`${isAdded ? "Add another" : "Add"} ${product.name}, ${currentSize}, to bag`}

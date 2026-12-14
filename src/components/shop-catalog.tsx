@@ -27,7 +27,7 @@ export function ShopCatalog({
   initialSearch,
 }: ShopCatalogProps) {
   const baseProducts = useMemo<ShopProduct[]>(() => {
-    if (initialProducts && initialProducts.length > 0) {
+    if (initialProducts !== undefined) {
       return initialProducts.map(toShopProduct);
     }
     return shopProducts;

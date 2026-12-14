@@ -57,6 +57,24 @@ export function CheckoutPage() {
     const landmark = String(formData.get("landmark") || "").trim();
     const deliveryNote = String(formData.get("deliveryNote") || "").trim();
 
+    if (!customerName || !address || !city || !state) {
+      setSubmitError("Please fill in your full name and complete delivery address.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (!/^[+]?[0-9\s-]{10,15}$/.test(customerPhone)) {
+      setSubmitError("Please enter a valid 10-digit mobile number.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (!/^[0-9]{6}$/.test(postalCode)) {
+      setSubmitError("Please enter a valid 6-digit PIN code.");
+      setIsSubmitting(false);
+      return;
+    }
+
     const shippingAddress = `${address}, ${landmark ? landmark + ", " : ""}${city}, ${state} - ${postalCode}${
       deliveryNote ? " (Note: " + deliveryNote + ")" : ""
     }`;
@@ -83,14 +101,20 @@ export function CheckoutPage() {
         items: orderItems,
       });
 
-      if (res && res.error) {
-        setSubmitError(res.error);
+      if (!res || res.success === false || res.error || !res.orderNumber) {
+        setSubmitError(res?.error || "Could not place order. Please check your details and try again.");
         setIsSubmitting(false);
         return;
       }
 
       // If online payment with Razorpay
-      if (paymentMethod === "online-preview" && res?.razorpayOrderId) {
+      if (paymentMethod === "online-preview") {
+        const razorpayKey = res.gatewayKeyId || storeSettings?.gatewayKeyId;
+        if (!res.razorpayOrderId || !razorpayKey) {
+          setSubmitError("Online payment gateway is currently unavailable. Please choose Cash on Delivery.");
+          setIsSubmitting(false);
+          return;
+        }
         const script = document.createElement("script");
         script.src = "https://checkout.razorpay.com/v1/checkout.js";
         script.async = true;
@@ -103,10 +127,10 @@ export function CheckoutPage() {
 
           if (RazorpayWindow) {
             const rzp = new RazorpayWindow({
-              key: storeSettings?.gatewayKeyId || "rzp_test_placeholder",
+              key: razorpayKey,
               amount: Math.round(totalAmount * 100),
               currency: storeSettings?.currency || "INR",
-              name: "DrCleanX",
+              name: "drcleanx",
               description: `Order ${res.orderNumber}`,
               order_id: res.razorpayOrderId,
               handler: () => {
@@ -126,37 +150,28 @@ export function CheckoutPage() {
               theme: { color: "#0c8e98" },
               modal: {
                 ondismiss: () => {
+                  setSubmitError("Payment was cancelled. Your order has not been completed.");
                   setIsSubmitting(false);
                 },
               },
             });
             rzp.open();
           } else {
-            setCompletedOrder({
-              orderNumber: res.orderNumber,
-              itemCount: items.reduce((t, i) => t + i.quantity, 0),
-              subtotal,
-            });
-            clearCart();
+            setSubmitError("Could not load payment gateway. Please try again or use Cash on Delivery.");
             setIsSubmitting(false);
           }
         };
         script.onerror = () => {
-          setCompletedOrder({
-            orderNumber: res.orderNumber,
-            itemCount: items.reduce((t, i) => t + i.quantity, 0),
-            subtotal,
-          });
-          clearCart();
+          setSubmitError("Failed to connect to Razorpay. Please check your internet connection or use Cash on Delivery.");
           setIsSubmitting(false);
         };
         document.body.appendChild(script);
         return;
       }
 
-      // COD or Standard Success
+      // COD Success
       setCompletedOrder({
-        orderNumber: res?.orderNumber || `ORD-${Date.now().toString().slice(-6)}`,
+        orderNumber: res.orderNumber,
         itemCount: items.reduce((total, item) => total + item.quantity, 0),
         subtotal,
       });
@@ -164,7 +179,9 @@ export function CheckoutPage() {
     } catch {
       setSubmitError("Failed to connect to checkout service. Please check your network and try again.");
     } finally {
-      setIsSubmitting(false);
+      if (paymentMethod === "delivery") {
+        setIsSubmitting(false);
+      }
     }
   }
 

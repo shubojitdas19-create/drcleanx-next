@@ -54,8 +54,8 @@ export async function fetchStorefront(endpoint: string, options?: RequestInit) {
       },
     };
 
-    if (typeof window === "undefined") {
-      Object.assign(fetchOptions, { next: { revalidate: 30 } });
+    if (typeof window === "undefined" && !options?.cache) {
+      Object.assign(fetchOptions, { next: { revalidate: 15 } });
     }
 
     const response = await fetch(url, fetchOptions);
@@ -90,7 +90,7 @@ export async function getStoreProducts(
     query.append("limit", limit.toString());
 
     const data = await fetchStorefront(`products?${query.toString()}`);
-    if (Array.isArray(data) && data.length > 0) {
+    if (Array.isArray(data)) {
       return data.map((p) => normalizeProduct(p));
     }
   } catch {
@@ -129,8 +129,9 @@ export async function getStoreProducts(
 // 2. Fetch Single Product
 export async function getStoreProductBySlug(slug: string): Promise<Product | null> {
   try {
-    const data = await fetchStorefront(`products?slug=${slug}`);
+    const data = await fetchStorefront(`products?slug=${encodeURIComponent(slug)}`, { cache: "no-store" });
     if (Array.isArray(data) && data.length > 0) return normalizeProduct(data[0]);
+    if (Array.isArray(data) && data.length === 0) return null;
     if (data && typeof data === "object" && !Array.isArray(data)) return normalizeProduct(data);
   } catch {
     // Handled below with fallback
@@ -216,7 +217,11 @@ export async function submitStoreReview(payload: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    return await res.json();
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { success: false, error: json?.error || json?.message || `Review submission failed (${res.status})` };
+    }
+    return json;
   } catch (e) {
     console.error("Failed to submit review:", e);
     return { success: false, error: "Network error submitting review" };
@@ -239,7 +244,11 @@ export async function submitStoreOrder(payload: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    return await res.json();
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { success: false, error: json?.error || json?.message || `Checkout failed (${res.status})` };
+    }
+    return json;
   } catch (e) {
     console.error("Failed to submit order:", e);
     return { success: false, error: "Failed to connect to checkout service." };
@@ -264,7 +273,11 @@ export async function submitStoreLead(payload: {
         message: payload.message?.trim() || "",
       }),
     });
-    return await res.json();
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { success: false, error: json?.error || json?.message || `Request failed (${res.status})` };
+    }
+    return json;
   } catch (e) {
     console.error("Failed to submit lead:", e);
     return { success: false, error: "Network error submitting lead inquiry." };

@@ -12,16 +12,18 @@ import { WhyChoose } from "@/components/why-choose";
 import { getStoreCategories, getStoreProducts, getStoreReviews } from "@/lib/api/client";
 
 export const metadata: Metadata = {
-  title: "Dr Cleanx | Premium Floor, Glass & Home Cleaning Essentials",
+  title: {
+    absolute: "Buy Floor Cleaner, Glass Cleaner, Toilet Cleaner & Dishwash Gel Online | drcleanx",
+  },
   description:
-    "Buy premium floor cleaners, streak-free glass sprays, toilet cleaners, and citrus dishwash gels from Dr Cleanx. Safe, effective formulations delivered across India.",
+    "Buy triple-action floor cleaner, streak-free glass cleaner spray, toilet bowl cleaner, citrus dishwash gel, kitchen degreaser & bathroom descaler online from drcleanx. Fast delivery across India.",
   alternates: {
     canonical: "https://drcleanx.com",
   },
   openGraph: {
-    title: "Dr Cleanx | Premium Floor, Glass & Home Cleaning Essentials",
+    title: "Buy Floor, Glass, Toilet & Kitchen Cleaners Online | drcleanx",
     description:
-      "Everyday products, thoughtful details, and the difference they make at home. Shop Dr Cleanx cleaners online with fast delivery.",
+      "Shop everyday home cleaning essentials online: floor cleaner, glass cleaner spray, toilet cleaner, citrus dishwash gel & degreaser from drcleanx.",
     url: "https://drcleanx.com",
   },
 };
@@ -33,8 +35,25 @@ export default async function Home() {
     getStoreCategories(),
   ]);
 
+  const itemListSchema = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "drcleanx Home Cleaning Essentials",
+    itemListElement: products.slice(0, 8).map((product, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      url: `https://drcleanx.com/shop/${product.slug || product.id}`,
+      name: product.name,
+    })),
+  };
+
   return (
     <>
+      <script
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+        id="home-itemlist-schema"
+        type="application/ld+json"
+      />
       <StorefrontHeader />
       <main>
         <StorefrontHero />

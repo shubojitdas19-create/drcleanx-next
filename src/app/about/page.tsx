@@ -6,17 +6,18 @@ import { NewsletterFooter } from "@/components/newsletter-footer";
 import { StorefrontHeader } from "@/components/storefront-header";
 
 export const metadata: Metadata = {
-  title: "About Dr Cleanx | Cleaning Essentials Crafted in West Bengal",
+  title: "About drcleanx - Home Cleaning Products Crafted in West Bengal",
   description:
-    "Learn about Dr Cleanx (DrCleanX): everyday home-care cleaning essentials, uncompromising quality, and our manufacturing roots in Tarakeswar, Hooghly, West Bengal.",
+    "Learn about drcleanx: everyday floor cleaners, glass cleaners, toilet care & dishwash gel crafted with uncompromising quality in Tarakeswar, Hooghly, West Bengal.",
   alternates: {
     canonical: "https://drcleanx.com/about",
   },
   openGraph: {
-    title: "About Dr Cleanx | Cleaning Essentials Crafted in West Bengal",
+    title: "About drcleanx | Cleaning Essentials Crafted in West Bengal",
     description:
-      "Discover the story behind Dr Cleanx, our mission for honest cleaning essentials, and our roots in Tarakeswar, Hooghly.",
+      "Discover the story behind drcleanx, our mission for honest cleaning essentials, and our roots in Tarakeswar, Hooghly.",
     url: "https://drcleanx.com/about",
+    siteName: "drcleanx",
     type: "website",
   },
 };

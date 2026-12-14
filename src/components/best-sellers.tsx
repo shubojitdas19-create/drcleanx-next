@@ -117,6 +117,12 @@ export function BestSellers({ initialProducts }: BestSellersProps = {}) {
       const list = combined.slice(0, 8);
       return list.map((p) => {
         const sizeSpec = p.specifications?.find((s) => s.label === "Size")?.value;
+        const mediaImages = (p.media || [])
+          .filter((m) => m.mediaType !== "video" && Boolean(m.url))
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+          .map((m) => m.url);
+        const uniqueImages = Array.from(new Set(mediaImages));
+        const primaryImage = uniqueImages[0] || "/drcleanx-glass-cleaner.png";
         return {
           id: p.slug || p.id,
           name: p.name,
@@ -124,7 +130,8 @@ export function BestSellers({ initialProducts }: BestSellersProps = {}) {
           size: sizeSpec || p.variants?.[0]?.title || "500 ml",
           price: `₹${p.basePrice}`,
           description: p.description || "",
-          image: p.media?.[0]?.url || "/drcleanx-glass-cleaner.png",
+          image: primaryImage,
+          images: uniqueImages.length > 0 ? uniqueImages : [primaryImage],
           imageAlt: `${p.name} bottle`,
           photoBackground: false,
         };
