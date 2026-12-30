@@ -1,3 +1,4 @@
+export const dynamic = "force-static";
 import type { MetadataRoute } from "next";
 import { getStoreProducts, getStoreCategories } from "@/lib/api/client";
 

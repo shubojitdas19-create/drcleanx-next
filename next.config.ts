@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  output: "export",
   images: {
-    unoptimized: true, // This disables Vercel's image optimization to prevent the 402 error
+    unoptimized: true,
   },
   turbopack: {
     rules: {
